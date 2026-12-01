@@ -8,9 +8,14 @@ old name, so copies installed before the rename keep updating; each app's next
 build reads the new address.
 
 Nothing here is published by hand. Each app's repository publishes through the
-action in [`publish/`](publish): the Vaexcore apps only when the owner asks for
-a release and its `main-build.yml` is run by hand, and Modlist Launcher,
-Keeplight and Vaexil Mod Manager when a reviewed draft release is published.
+action in [`publish/`](publish): Modlist Launcher, Keeplight and Vaexil Mod
+Manager when a reviewed draft release is published.
+
+vaexcore studio, vaexcore pulse and Vaexbot are parked as of 1 Dec 2026: no
+further releases and no bridge releases, so their feeds stay frozen at Studio
+0.1.356, Pulse 0.2.178 and Vaexbot 0.1.255 until the apps are archived. Vaexil
+Studio, a new app that replaces all three, will publish to its own
+`vaexil-studio-latest` feed from its first release.
 
 ## Apps
 

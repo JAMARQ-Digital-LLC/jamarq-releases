@@ -53,10 +53,19 @@ Nov 2026.
 - Every caller passes `secrets.JAMARQ_RELEASES_TOKEN`, and all six repos have
   that secret (names checked 18 Nov). No workflow, feed URL or app updater
   constant names `jmars319`.
-- Release cadence (decision log 2026-11-18): Studio, Pulse and Vaexbot release
-  nightly until each has its `main-build.yml`, then only on a dispatch the owner
-  asks for. All three have `main-build.yml` now, dispatch-only (checked 24 Nov). The three Slint apps
-  publish only when the owner publishes a reviewed draft.
+- Release cadence: Studio, Pulse and Vaexbot are parked 2026-12-01 (owner,
+  agentic-instructions decision log, #914 and #922): no further releases on
+  `studio-`, `pulse-` or `vaexbot-latest`, and no bridge releases; frozen at
+  their current versions (Studio 0.1.356, Pulse 0.2.178, Vaexbot 0.1.255,
+  checked 1 Dec) until archive. Their `APP_INFO` entries and feeds stay so
+  existing installs keep reading them. The three Slint apps publish only when
+  the owner publishes a reviewed draft.
+- Vaexil Studio, the new native app that replaces Studio, Pulse and Vaexbot
+  (sixth in the app standard order; plan
+  https://claude.ai/artifact/Ner1E9pJhFmSMvbcz6gRqP), will publish to a new
+  feed, `vaexil-studio-latest`, with SemVer from its first release. It is a
+  new app, not a rename: no `FEED_MIRRORS` entry, and the three old feeds are
+  not mirrored onto it.
 - Vaexbot moved to Tauri on 2 Nov: it publishes a signed `latest.json`.
 
 ## Active Task State & Known Regressions
@@ -103,7 +112,17 @@ Nov 2026.
 - **B. This repo's registry entry is stale** (agentic-instructions). Its
   `deployModel` and notes name only the Vaexcore apps and Modlist Launcher and
   list "Console and Suite" as callers. Done when it names the six callers and
-  the retired suite.
+  the retired suite, records Studio, Pulse and Vaexbot as parked callers whose
+  feeds are frozen (2026-12-01), and names the coming `vaexil-studio` caller
+  and its `vaexil-studio-latest` feed.
+- **C. Add `vaexil-studio-latest` to `APP_INFO` when Vaexil Studio's first
+  release is ready** (waits on the Vaexil Studio build, sixth in the app
+  standard order; nothing to do before then). Add the `vaexil-studio` entry
+  in `publish/feed.mjs` with its feed test, then roll the new pin out with the
+  app's release workflow. A new app, not a rename: no `FEED_MIRRORS` entry.
+  Done when `vaexil-studio-latest` serves its first manifest.
+
+Order: A, B, then C last; C waits on the Vaexil Studio build.
 
 ## Temporary Logic Rules & Constraints
 
