@@ -10,6 +10,10 @@ entry's "now", "still" or "not yet" means as of its own date. PR references rech
 
 ## Ledger
 
+2026-12-01
+
+Studio, Pulse and Vaexbot parked (owner, agentic-instructions #914 and #922): no further releases on `studio-`, `pulse-` or `vaexbot-latest` and no bridge releases, frozen at 0.1.356, 0.2.178 and 0.1.255. Vaexil Studio, the new native app that replaces them, will get its own `vaexil-studio-latest` feed (Next Up C); ADR-003 records that it is a new app, not a rename, so nothing is mirrored.
+
 2026-11-28
 
 State file corrected against the README and ADR-003 (docs-against-code check): Vaexil Mod Manager has an updater from 0.2.0, and `console-latest` is frozen on the last build mirrored by 2026-10-05, not 0.1.197 (#32).

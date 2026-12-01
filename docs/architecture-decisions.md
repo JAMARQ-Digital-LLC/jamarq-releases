@@ -52,6 +52,7 @@ Decision: **An app or repository rename keeps the old address answering until th
 - An app rename writes its manifest to the old feed too, through `FEED_MIRRORS`, until the last old install is confirmed on the new feed; `console-latest` was mirrored until 2026-10-05 and stays frozen on that build.
 - The repository rename relies on GitHub's redirect from `vaexcore-releases`, so no repository by that name may ever be created.
 - Retired feeds (`suite-*`, the Electron `latest.yml` in `vaexbot-latest`) are kept by owner decision, and nothing publishes to them.
+- Vaexil Studio is a new app, not a rename (owner, 2026-12-01): it gets its own `vaexil-studio-latest` feed, and the parked `studio-latest`, `pulse-latest` and `vaexbot-latest` feeds are frozen at their last builds without mirroring and without bridge releases.
 
 Consequences: A straggler on an old build still updates onto the current app. `FEED_MIRRORS` is empty until the next rename needs it.
 
