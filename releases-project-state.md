@@ -1,14 +1,9 @@
 # Releases project state
 
-Plan artifact: https://claude.ai/artifact/WJhyryE4zxanuTfKqBk1d5 ("The Releases
-Plan", the owner-facing page for this feed; update it in place, never publish a
-second one). The Vaexcore suite repo and its control center were retired on 14 Nov
-2026 (owner); "The Vaexcore Plan" page is marked retired.
+Plan artifact: https://claude.ai/artifact/WJhyryE4zxanuTfKqBk1d5
 History: releases-history.md
 
-Working state across sessions for this repo. Durable detail lives in
-`README.md` and `publish/`; this file holds what is true right now. Created 4
-Nov 2026.
+Working state for the update feed; durable detail is in `README.md` and `publish/`.
 
 ## Core Project Architecture & Stack
 
@@ -34,6 +29,13 @@ Nov 2026.
   required `test`. A PR that touches only root Markdown, `docs/*.md` or
   `LICENSE*` skips `test`; anything else, every push to main, and a failed
   `changes` job run it. Never add `paths:` filters to `check.yml`.
+- **Plan page.** The plan artifact above ("The Releases
+  Plan", the owner-facing page for this feed; update it in place, never publish a
+  second one). The Vaexcore suite repo and its control center were retired on 14 Nov
+  2026 (owner); "The Vaexcore Plan" page is marked retired.
+- **About this file.** Working state across sessions for this repo. Durable detail lives in
+  `README.md` and `publish/`; this file holds what is true right now. Created 4
+  Nov 2026.
 
 ## Current Structural Milestones / Active Feature Goals
 
