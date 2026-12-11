@@ -8,7 +8,9 @@ Plain Markdown on purpose, quick to read (agentic-instructions
 Moved from the plan page's Done tab on 2026-11-23, as written there; an
 entry's "now", "still" or "not yet" means as of its own date. PR references rechecked 2026-11-23 against GitHub: 17 referenced in this repo, all merged.
 
-## Ledger
+-12-11
+
+Added `releases-plan.md`, the owner's plain-language plan Atlas shows beside the facts it generates (step 3 of `[atlas-plan-rollout]`). The state file points to it; both are updated together.
 
 2026-12-07
 

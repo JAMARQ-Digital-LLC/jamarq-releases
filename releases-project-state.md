@@ -1,6 +1,7 @@
 # Releases project state
 
 Plan artifact: https://claude.ai/artifact/WJhyryE4zxanuTfKqBk1d5
+Atlas plan: releases-plan.md
 History: releases-history.md
 
 Working state for the update feed; durable detail is in `README.md` and `publish/`.
