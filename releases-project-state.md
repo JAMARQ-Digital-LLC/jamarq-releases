@@ -53,8 +53,12 @@ Working state for the update feed; durable detail is in `README.md` and `publish
   Vaexil Mod Manager, Modlist Launcher) pin `publish@c3a6502` (#14). The only
   later `publish/` change is #16, which drops the suite from `APP_INFO`; no
   caller needs it, so the pins are level.
-- Every caller passes `secrets.JAMARQ_RELEASES_TOKEN`, and all six repos have
-  that secret (names checked 18 Nov). No workflow, feed URL or app updater
+- Since 2026-11-26 the six callers no longer use a shared token: each mints a
+  one-hour token from the jamarq-releases GitHub App (org secrets
+  `JAMARQ_RELEASES_APP_ID` and `JAMARQ_RELEASES_APP_PRIVATE_KEY`), and the six
+  `JAMARQ_RELEASES_TOKEN` secrets were deleted (agentic-instructions
+  `docs/api-key-ledger.json`; Keeplight's and Modlist Launcher's
+  `publish-feed.yml` read 2026-12-12). No workflow, feed URL or app updater
   constant names `jmars319`.
 - Release cadence: Studio, Pulse and Vaexbot are parked 2026-12-01 (owner,
   agentic-instructions decision log, #914 and #922): no further releases on
@@ -97,9 +101,9 @@ Working state for the update feed; durable detail is in `README.md` and `publish
   Nov), and the workflows build the link from `github.event.release.html_url`,
   so the next release names the org. Nothing to change.
 - `vaexbot-latest/latest.yml` (the Electron feed) stays frozen at 0.1.197
-  (17 Oct). `console-latest/latest.yml` stays frozen on the last build
-  mirrored before the mirror stopped on 2026-10-05 (README, ADR-003); its
-  version is not recorded here. Both stay frozen by default, as documented in
+  (17 Oct). `console-latest/latest.yml` stays frozen too: the live file
+  reads 0.1.197, release date 17 Oct (checked 2026-12-12); the mirror stopped
+  on 2026-10-05 (README, ADR-003). Both stay frozen by default, as documented in
   the README; their URLs name `JAMARQ-Digital-LLC/vaexcore-releases`, which
   still redirects (200 after two redirects, 18 Nov).
 - 14 Nov 2026: the suite control center is out of `APP_INFO`. Its 11
@@ -108,8 +112,8 @@ Working state for the update feed; durable detail is in `README.md` and `publish
 
 ### Next Up
 
-- **A. Modlist Launcher's first release** (owner). The secret and
-  `publish-feed.yml` are in place. Push its version tag, review the draft
+- **A. Modlist Launcher's first release** (owner). The release App's org
+  secrets and `publish-feed.yml` are in place. Push its version tag, review the draft
   release, publish it. Done when `modlist-launcher-latest/release.json`
   answers 200 and its SHA-256 matches the installer.
 - **B. This repo's registry entry is stale** (agentic-instructions). Its
