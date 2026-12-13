@@ -8,7 +8,7 @@ This repo is the public update feed for JAMARQ's desktop apps. Each app publishe
 
 ### Your next steps
 
-1. Release Modlist Launcher for the first time: push its version tag, review the draft release and publish it. The secret and workflow are already in place.
+1. Release Modlist Launcher for the first time: push its version tag, review the draft release and publish it. The workflow and the publishing App's access are already in place.
 2. Nothing else needs you now.
 
 ### Open decisions
