@@ -8,7 +8,7 @@ This repo is the public update feed for JAMARQ's desktop apps. Each app publishe
 
 ### Your next steps
 
-1. Release Modlist Launcher for the first time: push its version tag, review the draft release and publish it. The workflow and the publishing App's access are already in place.
+1. Release Modlist Launcher for the first time: run its Release workflow on main, which tags the version and makes a draft, then review the draft and publish it. The workflow and the publishing App's access are already in place.
 2. Nothing else needs you now.
 
 ### Open decisions
@@ -18,7 +18,7 @@ This repo is the public update feed for JAMARQ's desktop apps. Each app publishe
 
 ## Next
 
-First the Modlist Launcher release, then correcting this repo's entry in the registry so it names the right callers. Last, adding Vaexil Studio's feed, which waits on Studio's first release and needs nothing before then.
+First the Modlist Launcher release, then correcting this repo's entry in the registry so it names the right callers. Last, adding Vaexil Studio's feed, which waits on Vaexil Studio's first release and needs nothing before then.
 
 ## Roadmap
 

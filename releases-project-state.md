@@ -113,9 +113,10 @@ Working state for the update feed; durable detail is in `README.md` and `publish
 ### Next Up
 
 - **A. Modlist Launcher's first release** (owner). The release App's org
-  secrets and `publish-feed.yml` are in place. Push its version tag, review the draft
-  release, publish it. Done when `modlist-launcher-latest/release.json`
-  answers 200 and its SHA-256 matches the installer.
+  secrets and `publish-feed.yml` are in place. Run its `release.yml` on main (it
+  tags the version and makes a draft), review the draft, publish it. Done when
+  `modlist-launcher-latest/release.json` answers 200 and its SHA-256 matches the
+  installer.
 - **B. This repo's registry entry is stale** (agentic-instructions). Its
   `deployModel` and notes name only the Vaexcore apps and Modlist Launcher and
   list "Console and Suite" as callers. Done when it names the six callers and
