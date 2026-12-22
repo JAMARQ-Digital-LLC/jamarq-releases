@@ -266,6 +266,40 @@ test("a key cannot leave the store's folder", async () => {
   }
 });
 
+test("a trial key is kept for the next release, and only for a folder", async () => {
+  const folder = temp();
+  const file = join(folder, "app.zip");
+  writeFileSync(file, zip("trial"));
+  const keys = [];
+  const log = (line) => line.startsWith("Trial key") && keys.push(line);
+  const args = (version, store) => [
+    "publish",
+    "--app",
+    APP,
+    "--platform",
+    PLATFORM,
+    "--version",
+    version,
+    "--file",
+    file,
+    "--store",
+    store,
+    "--trial-key",
+    join(folder, "trial.pem"),
+    "--apply",
+  ];
+  await run(args("1.0.0", `dir:${folder}/feed`), { log });
+  await run(args("1.1.0", `dir:${folder}/feed`), { log });
+  assert.equal(keys.length, 2);
+  assert.equal(keys[0], keys[1]);
+  const env = {
+    JAMARQ_UPDATES_R2_ACCOUNT_ID: "a",
+    JAMARQ_UPDATES_R2_ACCESS_KEY_ID: "b",
+    JAMARQ_UPDATES_R2_SECRET_ACCESS_KEY: "c",
+  };
+  await assert.rejects(run(args("1.2.0", "r2"), { env, log }), /signing key|folder store/);
+});
+
 // AWS's published example for signing a GET with a Range header.
 test("requests are signed as AWS's example is", () => {
   const example = ["wJalrXUtnFEMI", "K7MDENG", "bPxRfiCYEXAMPLEKEY"].join("/");

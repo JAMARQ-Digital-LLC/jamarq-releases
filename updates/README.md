@@ -22,7 +22,8 @@ node updates/publish/cli.mjs publish --app <app> --platform <platform> --version
 
 `<platform>` is `macos-aarch64` or `windows-x86_64`. Nothing changes without
 `--apply`. `<store>` is `dir:<folder>` for a trial on this computer, signed with
-a key made for that run, or `r2` for the real bucket. Publishing to `r2` is
+a key made for that run (`--trial-key <file>` keeps one for the next run; keep
+the file out of any repository), or `r2` for the real bucket. Publishing to `r2` is
 refused until the signing key exists.
 
 - A Mac file is a zip of the one app: `ditto -c -k --keepParent <App>.app <file>`.
