@@ -25,7 +25,7 @@ Working state for the update feed; durable detail is in `README.md` and `publish
   kept per app; `<app>-latest` holds only the current manifest, replaced last.
 - Verify, as Check runs it: `node --test publish/feed.test.mjs`,
   `node --check publish/publish.mjs`, `node --test
-  updates/publish/publish.test.mjs`, `pnpm run verify` in `updates/worker`,
+updates/publish/publish.test.mjs`, `pnpm run verify` in `updates/worker`,
   `node --test updates/signer/signer.test.mjs` (macOS, the `signer` job),
   `actionlint`.
 - `updates/` is the private feed (`updates/README.md`); `publish/` is the public
