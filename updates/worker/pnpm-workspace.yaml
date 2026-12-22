@@ -1,0 +1,13 @@
+# Install safety settings, as in the other JAMARQ Workers.
+minimumReleaseAge: 1440
+blockExoticSubdeps: true
+
+# Dependency install scripts run only for packages set to true here. Wrangler
+# finds these binaries in their platform packages without them.
+allowBuilds:
+  esbuild: false
+  workerd: false
+  sharp: false
+
+overrides:
+  sharp: ^0.35.5

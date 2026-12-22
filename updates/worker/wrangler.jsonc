@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The private update feed at updates.jamarq.digital. FORMAT.md is the contract.
+  "name": "jamarq-updates",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "updates.jamarq.digital", "custom_domain": true }],
+  // No request log: every request carries an app key in a header.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  // The bucket has no public address: this binding is the only way in besides
+  // the publish command's write key.
+  "r2_buckets": [{ "binding": "FEED", "bucket_name": "jamarq-updates" }],
+}

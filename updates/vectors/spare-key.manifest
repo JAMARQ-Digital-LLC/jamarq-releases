@@ -1,0 +1,11 @@
+6f01bf4aa74de65ee82ccb2fa84cbdcb23621597cdcda031163126d970f71c066c2dde196a21d6bc90fe94ce7310b0e2a8d14e3f5a7fbc08890b30d70fdd6f00
+{
+  "format": 1,
+  "app": "scratch-app",
+  "platform": "macos-aarch64",
+  "version": "0.92.0",
+  "size": 33,
+  "sha256": "4085e1e8f5f491956dbb7ba7f559122fcaf4390c6bda78c99cb0bea818303b0c",
+  "notes": "Fixes the thing.\nAdds “quotes” and a second line.",
+  "published": "2027-01-05T12:00:00Z"
+}

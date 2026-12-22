@@ -5,8 +5,11 @@
   workflows call.
 - Read `releases-project-state.md` first and keep it current.
 - The fleet rules in agentic-instructions `AGENTS.md` apply, the PR workflow included.
+- `updates/` is the private feed that will replace this one (`updates/README.md`):
+  its Worker, publish command and the format both are held to. It is not live.
 - Verify as Check runs it: `node --test publish/feed.test.mjs`,
-  `node --check publish/publish.mjs` and `actionlint`.
+  `node --check publish/publish.mjs`, `node --test updates/publish/publish.test.mjs`,
+  `pnpm run verify` in `updates/worker`, and `actionlint`.
 
 ## Danger list
 
@@ -25,3 +28,8 @@
 - Never create a repository named `vaexcore-releases`: installs from before 8 Nov 2026 rely
   on GitHub's redirect from that name. Keep the frozen releases (`console-latest`, the
   Electron `vaexbot-latest/latest.yml`, the `suite-*` releases) by owner decision.
+- **The private feed (`updates/`) is what apps will trust.** `updates/FORMAT.md` and
+  `updates/vectors/` are shared with the apps' update module: change the format,
+  its test files and the module together, and never in a way installed copies
+  cannot read. Create no bucket, key or Worker, deploy nothing and never publish
+  with `--store r2 --apply` without the owner's yes. The Worker logs no request.

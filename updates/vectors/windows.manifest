@@ -1,0 +1,11 @@
+1dea98a8a1c9dc1649fef2f3c1b6f1cfc5af642cd3cb111721895c6fc5a279dbb16925234414d94c41798b7dcf98e744f912369d92a8719d2a70a06e41449a0f
+{
+  "format": 1,
+  "app": "scratch-app",
+  "platform": "windows-x86_64",
+  "version": "0.92.0",
+  "size": 33,
+  "sha256": "4085e1e8f5f491956dbb7ba7f559122fcaf4390c6bda78c99cb0bea818303b0c",
+  "notes": "Fixes the thing.\nAdds “quotes” and a second line.",
+  "published": "2027-01-05T12:00:00Z"
+}
