@@ -3,7 +3,7 @@
 //
 //   node updates/publish/cli.mjs publish --app <app> --platform <platform>
 //     --version <x.y.z> --file <path> [--notes-file <path>] --store <store>
-//     [--trial-key <file>] [--apply]
+//     [--signer-helper <path> [--signer-key <file>]] [--trial-key <file>] [--apply]
 //   node updates/publish/cli.mjs withdraw --app <app> --platform <platform>
 //     --store <store> [--apply]
 //
@@ -14,7 +14,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { publish, withdraw } from "./publish.mjs";
-import { throwawaySigner, trialSigner } from "./signer.mjs";
+import { helperSigner, throwawaySigner, trialSigner } from "./signer.mjs";
 import { dirStore } from "./store-dir.mjs";
 import { r2Store } from "./store-r2.mjs";
 
@@ -49,6 +49,8 @@ export async function run(argv, { env = process.env, log = console.log } = {}) {
       file: { type: "string" },
       "notes-file": { type: "string" },
       "trial-key": { type: "string" },
+      "signer-helper": { type: "string" },
+      "signer-key": { type: "string" },
       store: { type: "string" },
       apply: { type: "boolean", default: false },
     },
@@ -66,24 +68,25 @@ export async function run(argv, { env = process.env, log = console.log } = {}) {
   if (command === "withdraw") {
     return withdraw({ store, app, platform, apply: values.apply, log });
   }
-  // A folder is a trial, signed with a key made for this run. The real feed
-  // waits for the real signing key.
+  // The real feed is signed only through the helper. A folder is a trial, which
+  // may use a key made for it.
   const trial = values.store.startsWith("dir:");
-  if (values.apply && !trial) {
-    throw new Error(
-      "publishing to the real feed waits for the signing key, which is not set up yet",
-    );
-  }
+  const helper = values["signer-helper"];
   const keyFile = values["trial-key"];
-  if (keyFile && !trial) {
-    throw new Error("--trial-key works only with a folder store");
+  if (keyFile && (!trial || helper)) {
+    throw new Error("--trial-key works only with a folder store, without --signer-helper");
+  }
+  if (values.apply && !trial && !helper) {
+    throw new Error("publishing to the real feed needs the signing key: --signer-helper <path>");
   }
   let signer = null;
-  if (trial && values.apply) {
-    signer = keyFile ? trialSigner(resolve(keyFile)) : throwawaySigner();
-  }
   if (values.apply) {
-    log(`Trial key (public, hex): ${signer.publicKey.toString("hex")}`);
+    if (helper) {
+      signer = helperSigner(resolve(helper), values["signer-key"] && resolve(values["signer-key"]));
+    } else {
+      signer = keyFile ? trialSigner(resolve(keyFile)) : throwawaySigner();
+      log(`Trial key (public, hex): ${signer.publicKey.toString("hex")}`);
+    }
   }
   return publish({
     store,

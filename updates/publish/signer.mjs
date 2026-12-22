@@ -2,9 +2,10 @@
 //
 //   { publicKey: Buffer (32 raw bytes), sign(bytes): Promise<Buffer> (64 bytes) }
 //
-// The real signer, holding the update key on the owner's Mac, is not here yet.
-// This one is for tests and trials, with a key that no app trusts.
+// The real one is the helper in ../signer, on the owner's Mac. The others are
+// for tests and trials, with keys that no app trusts.
 
+import { execFileSync } from "node:child_process";
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -29,4 +30,21 @@ export function trialSigner(path) {
   }
   const privateKey = createPrivateKey(readFileSync(path));
   return throwawaySigner({ privateKey, publicKey: createPublicKey(privateKey) });
+}
+
+/**
+ * The signing helper built from ../signer. Each signature asks for a
+ * fingerprint; reading the public key does not.
+ */
+export function helperSigner(helper, keyFile) {
+  const call = (command, input) =>
+    execFileSync(helper, [command, ...(keyFile ? ["--key", keyFile] : [])], {
+      input,
+      stdio: ["pipe", "pipe", "inherit"],
+    });
+  const publicKey = Buffer.from(call("public").toString("ascii").trim(), "hex");
+  if (publicKey.length !== 32) {
+    throw new Error("the signing helper gave no public key");
+  }
+  return { publicKey, sign: async (bytes) => call("sign", bytes) };
 }

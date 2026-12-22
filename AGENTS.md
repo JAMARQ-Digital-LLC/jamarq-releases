@@ -9,7 +9,8 @@
   its Worker, publish command and the format both are held to. It is not live.
 - Verify as Check runs it: `node --test publish/feed.test.mjs`,
   `node --check publish/publish.mjs`, `node --test updates/publish/publish.test.mjs`,
-  `pnpm run verify` in `updates/worker`, and `actionlint`.
+  `pnpm run verify` in `updates/worker`, `node --test updates/signer/signer.test.mjs`
+  (macOS) and `actionlint`.
 
 ## Danger list
 
@@ -33,3 +34,8 @@
   its test files and the module together, and never in a way installed copies
   cannot read. Create no bucket, key or Worker, deploy nothing and never publish
   with `--store r2 --apply` without the owner's yes. The Worker logs no request.
+- **`updates/signer/` holds the key every app trusts.** Never build or run the
+  real helper (`build.sh`, `update-key`), and never test against the Secure
+  Enclave or Touch ID: the owner does that. Tests use
+  `signer/test/standin.swift`. Never read, move or print its key file or an
+  offline copy, and never add a way to export the key.

@@ -219,3 +219,17 @@ jobs:
           echo "${sha}  ${RUNNER_TEMP}/actionlint.tar.gz" | sha256sum -c -
           tar -xzf "${RUNNER_TEMP}/actionlint.tar.gz" -C "${RUNNER_TEMP}" actionlint
           "${RUNNER_TEMP}/actionlint"
+
+  # The signing helper is Swift and CryptoKit, so its tests need a Mac. They use
+  # a guard key in software: no Secure Enclave, Touch ID or secret.
+  signer:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.result == 'success' && github.event.pull_request.draft != true && needs.changes.outputs.code != 'false' }}
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26.13.1"
+      - run: node --test updates/signer/signer.test.mjs
