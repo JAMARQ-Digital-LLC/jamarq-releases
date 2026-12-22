@@ -4,12 +4,16 @@
 
 ## Now
 
-This repo is the public update feed for JAMARQ's desktop apps. Each app publishes a small file here that tells installed copies where the newest installer is. It works and needs no daily care. The open items are small tidy-ups, and one first release is waiting on you.
+This repo is the public update feed for JAMARQ's desktop apps. Each app publishes a small file here that tells installed copies where the newest installer is. It works and needs no daily care.
+
+A private feed with signed updates, for every app on Mac and Windows, is being built beside it. Its code and tests are ready; it is not switched on and no app uses it yet.
+
+The other open items are small tidy-ups, and one first release is waiting on you.
 
 ### Your next steps
 
 1. Release Modlist Launcher for the first time: run its Release workflow on main, which tags the version and makes a draft, then review the draft and publish it. The workflow and the publishing App's access are already in place.
-2. Nothing else needs you now.
+2. For the private feed, you will be asked before each key is created and before anything goes live.
 
 ### Open decisions
 

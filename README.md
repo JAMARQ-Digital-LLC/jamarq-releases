@@ -42,6 +42,11 @@ Each `release.json` names the newest installer and its SHA-256.
 Adding an app is one entry in `APP_INFO` in [`publish/feed.mjs`](publish/feed.mjs),
 then a release workflow in that app's repository that calls the action.
 
+## The private feed
+
+A signed feed that will replace this public one is being built in
+[`updates/`](updates). Nothing uses it yet.
+
 ## Releases
 
 - `<app>-v<version>`: one build - its installer, and the manifest that points at

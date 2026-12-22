@@ -24,7 +24,11 @@ Working state for the update feed; durable detail is in `README.md` and `publish
 - `<app>-v<version>` releases hold one installer and its manifest, newest ten
   kept per app; `<app>-latest` holds only the current manifest, replaced last.
 - Verify, as Check runs it: `node --test publish/feed.test.mjs`,
-  `node --check publish/publish.mjs`, `actionlint`.
+  `node --check publish/publish.mjs`, `node --test
+  updates/publish/publish.test.mjs`, `pnpm run verify` in `updates/worker`,
+  `actionlint`.
+- `updates/` is the private feed (`updates/README.md`); `publish/` is the public
+  one, unchanged.
 - Check has two jobs (17 Nov 2026): `changes` ("Changes and secret scan":
   Gitleaks over the pushed commits, then classifies the PR's files) and the
   required `test`. A PR that touches only root Markdown, `docs/*.md` or
@@ -76,6 +80,14 @@ Working state for the update feed; durable detail is in `README.md` and `publish
 - Vaexbot moved to Tauri on 2 Nov: it publishes a signed `latest.json`.
 
 ## Active Task State & Known Regressions
+
+- **Private feed, stage 2 of the app update plan** (agentic-instructions
+  `docs/app-update-plan.md`): `updates/` holds the Worker, the publish command,
+  the format and its shared tests; the apps' side is `app-update` in
+  `jamarq-app-kit`. Not live. Open: the R2 bucket and its write key, the Worker
+  and its deploy workflow and token, the address, the per-app keys and the
+  signing key with its signer, each on the owner's yes; then a trial with a
+  throwaway app on the Mac and JASON-PC.
 
 - **Danger list (2026-11-24, fleet sweep):** `AGENTS.md` (new, with the one-line `CLAUDE.md`) now has a "Danger list" section naming this repo's production hazards, written from its own files and checked against `main` (PROC-56, agentic-instructions `fleet-repo-baseline-findings`). Update it when deploy, data or verify paths change.
 - **Repo baseline ignores (2026-11-24, fleet sweep):** `.claude/worktrees/` is ignored by the repo's own `.gitignore`, so `scripts/repo-baseline-check.mjs` in agentic-instructions reports none of these for this repo (`fleet-repo-baseline-findings`). The danger list and ESLint findings, where this repo has them, stay queued there.

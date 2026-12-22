@@ -1,0 +1,11 @@
+d2751e67e11d21fc40f66ff97c755047039ba212828a9cadd50a3c20594bad39192d886027b16a28eaf28d579bfa5c5a63c5317041e0f8a56f0ab76464b21805
+{
+  "format": 1,
+  "app": "other-app",
+  "platform": "macos-aarch64",
+  "version": "0.92.0",
+  "size": 33,
+  "sha256": "4085e1e8f5f491956dbb7ba7f559122fcaf4390c6bda78c99cb0bea818303b0c",
+  "notes": "Fixes the thing.\nAdds “quotes” and a second line.",
+  "published": "2027-01-05T12:00:00Z"
+}

@@ -28,6 +28,8 @@ node_modules/
 .yarn/unplugged/
 .pnp.*
 .turbo/
+.wrangler/
+.dev.vars
 .vite/
 *.tsbuildinfo
 out/

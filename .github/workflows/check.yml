@@ -171,7 +171,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || (github.event.pull_request.draft != true && needs.changes.outputs.code != 'false')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Stop if the changes job failed
         if: ${{ needs.changes.result != 'success' }}
@@ -185,6 +185,21 @@ jobs:
           node-version: "26.13.1"
       - run: node --test publish/feed.test.mjs
       - run: node --check publish/publish.mjs
+
+      # The private feed (updates/). The Worker's own tests use Wrangler's local
+      # mode: no Cloudflare account or secret is involved.
+      - run: node --test updates/publish/publish.test.mjs
+      - name: Verify the feed Worker
+        shell: bash
+        working-directory: updates/worker
+        run: |
+          set -euo pipefail
+          manager="$(node -p "require('./package.json').packageManager")"
+          prefix="${RUNNER_TEMP}/pinned-package-manager"
+          npm install --global --prefix "${prefix}" --no-audit --no-fund "${manager}"
+          export PATH="${prefix}/bin:${PATH}"
+          pnpm install --frozen-lockfile
+          pnpm run verify
 
       # Pinned and checksum-verified, as in the app repositories.
       - name: Lint workflows
