@@ -17,6 +17,15 @@ protocol Vault {
     func agree(blob: Data, peer: P256.KeyAgreement.PublicKey, reason: String) throws -> SharedSecret
 }
 
+/// The longest payload signed, and the longest input a release of two can be.
+let maxPayload = 65536
+let maxReleaseInput = 2 * ((maxPayload + 2) / 3 * 4) + 1024
+
+/// What `can` answers yes to.
+private let commands: Set<String> = [
+    "make", "make-spare", "restore", "public", "sign", "sign-release", "can",
+]
+
 struct Refusal: Error {
     let message: String
     init(_ message: String) { self.message = message }
@@ -99,9 +108,15 @@ func unwrap(_ file: KeyFile, _ vault: Vault, reason: String) throws -> Curve2551
     return key
 }
 
-/// What a manifest says, for the fingerprint prompt. Anything that is not a
-/// manifest's payload is not signed.
-func describe(_ payload: Data) throws -> String {
+/// The checked fields of a manifest's payload that a prompt may name.
+struct Manifest {
+    var app: String
+    var version: String
+    var platform: String
+}
+
+/// Reads those fields. Anything that is not a manifest's payload is not signed.
+func checkedManifest(_ payload: Data) throws -> Manifest {
     let refusal = Refusal("That is not an update manifest, so it was not signed.")
     func matches(_ value: Any?, _ pattern: String) -> String? {
         guard let text = value as? String,
@@ -111,7 +126,7 @@ func describe(_ payload: Data) throws -> String {
         return text
     }
     let number = "(0|[1-9][0-9]{0,8})"
-    guard payload.count <= 65536,
+    guard payload.count <= maxPayload,
         let json = try? JSONSerialization.jsonObject(with: payload) as? [String: Any],
         json["format"] as? Int == 1,
         let app = matches(json["app"], "[a-z0-9][a-z0-9-]{0,39}"),
@@ -120,7 +135,53 @@ func describe(_ payload: Data) throws -> String {
         matches(json["sha256"], "[0-9a-f]{64}") != nil,
         json["size"] is Int
     else { throw refusal }
-    return "sign \(app) \(version) for \(platform)"
+    return Manifest(app: app, version: version, platform: platform)
+}
+
+/// What a manifest says, for the fingerprint prompt.
+func describe(_ payload: Data) throws -> String {
+    let manifest = try checkedManifest(payload)
+    return "sign \(manifest.app) \(manifest.version) for \(manifest.platform)"
+}
+
+/// A release on standard input: a JSON array of one or two payloads in base64.
+/// Returns them with the words for the one prompt that covers them all.
+func release(_ input: Data) throws -> (payloads: [Data], reason: String) {
+    let refusal = Refusal(
+        "That is not one release of one or two update manifests, so nothing was signed.")
+    guard input.count <= maxReleaseInput,
+        let texts = try? JSONSerialization.jsonObject(with: input) as? [String],
+        (1...2).contains(texts.count)
+    else { throw refusal }
+    let payloads = try texts.map { text -> Data in
+        guard let payload = Data(base64Encoded: text) else { throw refusal }
+        return payload
+    }
+    let manifests = try payloads.map { try checkedManifest($0) }
+    let first = manifests[0]
+    let platforms = Set(manifests.map(\.platform))
+    guard platforms.count == manifests.count,
+        manifests.allSatisfy({ $0.app == first.app && $0.version == first.version })
+    else { throw refusal }
+    // In a fixed order, whichever order they came in.
+    let computers = [("macos-aarch64", "Mac"), ("windows-x86_64", "Windows")]
+        .filter { platforms.contains($0.0) }
+        .map(\.1)
+        .joined(separator: " and ")
+    return (payloads, "sign \(first.app) \(first.version) for \(computers)")
+}
+
+/// Standard input, read no further than one byte past `limit`.
+private func standardInput(upTo limit: Int) throws -> Data {
+    var data = Data()
+    while data.count <= limit {
+        guard
+            let more = try FileHandle.standardInput.read(upToCount: limit + 1 - data.count),
+            !more.isEmpty
+        else { break }
+        data.append(more)
+    }
+    return data
 }
 
 /// Writes a file only its owner can read, never over another.
@@ -204,9 +265,16 @@ private let usage = """
     update-key restore --offline-copy <file> [--key <file>]
     update-key public [--key <file>]
     update-key sign [--key <file>]        (the payload on standard input)
+    update-key sign-release [--key <file>]  (a JSON array of base64 payloads)
+    update-key can <command>
     """
 
 func command(_ arguments: [String], _ vault: Vault) throws {
+    // Says whether this build knows a command, so a caller can tell an old one.
+    if arguments.first == "can" {
+        guard arguments.count == 2, commands.contains(arguments[1]) else { throw Refusal(usage) }
+        return
+    }
     var options: [String: String] = [:]
     var rest = arguments.dropFirst()
     while let name = rest.popFirst() {
@@ -272,6 +340,16 @@ func command(_ arguments: [String], _ vault: Vault) throws {
         let reason = try describe(payload)
         let key = try unwrap(try decoded(KeyFile.self, keyURL), vault, reason: reason)
         FileHandle.standardOutput.write(try key.signature(for: payload))
+
+    case "sign-release":
+        let (payloads, reason) = try release(standardInput(upTo: maxReleaseInput))
+        // One fingerprint releases the key, which then signs each payload.
+        let key = try unwrap(try decoded(KeyFile.self, keyURL), vault, reason: reason)
+        var signatures = Data()
+        for payload in payloads {
+            signatures.append(try key.signature(for: payload))
+        }
+        FileHandle.standardOutput.write(signatures)
 
     default:
         throw Refusal(usage)

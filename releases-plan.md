@@ -6,14 +6,15 @@
 
 This repo is the public update feed for JAMARQ's desktop apps. Each app publishes a small file here that tells installed copies where the newest installer is. It works and needs no daily care.
 
-A private feed with signed updates, for every app on Mac and Windows, is being built beside it. Its code, tests and signing helper are ready; its address is up since 22 December, empty, and no app uses it yet.
+A private feed with signed updates, for every app on Mac and Windows, runs beside it. Atlas is the first app on it, published on 23 December. A release for both computers now needs one Touch ID.
 
 The other open items are small tidy-ups, and one first release is waiting on you.
 
 ### Your next steps
 
 1. Release Modlist Launcher for the first time: run its Release workflow on main, which tags the version and makes a draft, then review the draft and publish it. The workflow and the publishing App's access are already in place.
-2. For the private feed, you will be asked before each key is created and before anything is published.
+2. Rebuild the signing helper once, so a release can be signed with one Touch ID.
+3. For the private feed, you will be asked before each key is created and before anything is published.
 
 ### Open decisions
 

@@ -61,6 +61,11 @@ const make = (at, env) =>
 const restore = (at, env) =>
   call(at, ["restore", "--key", at.key, "--offline-copy", at.offline], { env });
 const sign = (at, input, env) => call(at, ["sign", "--key", at.key], { input, env });
+const signRelease = (at, payloads, env) =>
+  call(at, ["sign-release", "--key", at.key], {
+    input: JSON.stringify(payloads.map((one) => Buffer.from(one).toString("base64"))),
+    env,
+  });
 const prompts = (at) => (existsSync(at.prompts) ? readFileSync(at.prompts, "utf8") : "");
 const publicKey = (made) => Buffer.from(made.out.toString().trim(), "hex");
 
@@ -136,6 +141,132 @@ test("only a manifest is signed, and nothing else reaches the fingerprint", { sk
     assert.equal(refused.out.length, 0);
   }
   assert.equal(prompts(at), "");
+});
+
+const windows = payloadBytes({ ...fields, platform: "windows-x86_64" });
+
+test("sign-release signs both with one prompt, in the order given", { skip }, () => {
+  const at = place();
+  const key = publicKey(make(at));
+  for (const order of [
+    [payload, windows],
+    [windows, payload],
+  ]) {
+    writeFileSync(at.prompts, "");
+    const signed = signRelease(at, order);
+    assert.equal(signed.status, 0, signed.said);
+    assert.equal(signed.out.length, 128);
+    assert.equal(prompts(at), "sign scratch-app 1.2.3 for Mac and Windows\n");
+    for (const [index, one] of order.entries()) {
+      const signature = signed.out.subarray(64 * index, 64 * (index + 1));
+      const manifest = Buffer.concat([Buffer.from(`${signature.toString("hex")}\n`), one]);
+      assert.equal(openManifest(manifest, [key]).platform, JSON.parse(one).platform);
+    }
+  }
+  for (const [one, computer] of [
+    [payload, "Mac"],
+    [windows, "Windows"],
+  ]) {
+    writeFileSync(at.prompts, "");
+    assert.equal(signRelease(at, [one]).out.length, 64);
+    assert.equal(prompts(at), `sign scratch-app 1.2.3 for ${computer}\n`);
+  }
+});
+
+test("sign-release refuses anything but one release, before the vault", { skip }, () => {
+  const at = place();
+  make(at);
+  writeFileSync(at.prompts, "");
+  const other = (more) => payloadBytes({ ...fields, platform: "windows-x86_64", ...more });
+  const encode = (value) => value.toString("base64");
+  const refusals = {
+    "two apps": [payload, other({ app: "other-app" })],
+    "two versions": [payload, other({ version: "1.2.4" })],
+    "one platform twice": [payload, payload],
+    "three payloads": [payload, windows, windows],
+    none: [],
+    "junk beside a manifest": [payload, Buffer.from("junk")],
+  };
+  const inputs = {
+    ...Object.fromEntries(
+      Object.entries(refusals).map(([name, list]) => [name, JSON.stringify(list.map(encode))]),
+    ),
+    "not JSON": "junk",
+    "not an array": JSON.stringify({ payload: encode(payload) }),
+    "not base64": JSON.stringify(["!!!"]),
+    "not strings": "[1, 2]",
+    "too much input": `${JSON.stringify([encode(payload)])}${" ".repeat(200000)}`,
+  };
+  for (const [name, input] of Object.entries(inputs)) {
+    const refused = call(at, ["sign-release", "--key", at.key], { input });
+    assert.equal(refused.status, 1, name);
+    assert.equal(refused.out.length, 0, name);
+  }
+  assert.equal(prompts(at), "");
+});
+
+test("can says which commands this build knows, without the vault", { skip }, () => {
+  const at = place();
+  for (const known of ["sign-release", "sign", "can"]) {
+    assert.equal(call(at, ["can", known]).status, 0, known);
+  }
+  for (const args of [["can", "fly"], ["can"], ["can", "sign", "more"]]) {
+    assert.equal(call(at, args).status, 1, args.join(" "));
+  }
+  assert.equal(prompts(at), "");
+  assert.ok(!existsSync(at.key));
+});
+
+test("a release is published through the helper with one prompt", { skip }, async () => {
+  const at = place();
+  const key = publicKey(make(at));
+  const mac = join(at.folder, "app.zip");
+  const installer = join(at.folder, "setup.exe");
+  writeFileSync(mac, "PK release");
+  writeFileSync(installer, "MZ release");
+  const feed = join(at.folder, "feed");
+  process.env.STANDIN_PROMPTS = at.prompts;
+  writeFileSync(at.prompts, "");
+  await run(
+    [
+      "publish",
+      "--app",
+      "scratch-app",
+      "--version",
+      "2.0.0",
+      "--file",
+      `macos-aarch64=${mac}`,
+      "--file",
+      `windows-x86_64=${installer}`,
+      "--store",
+      `dir:${feed}`,
+      "--signer-helper",
+      helper,
+      "--signer-key",
+      at.key,
+      "--apply",
+    ],
+    { log: () => {} },
+  );
+  delete process.env.STANDIN_PROMPTS;
+  assert.equal(prompts(at), "sign scratch-app 2.0.0 for Mac and Windows\n");
+  for (const platform of ["macos-aarch64", "windows-x86_64"]) {
+    const manifest = readFileSync(join(feed, `scratch-app/${platform}/latest`));
+    assert.equal(openManifest(manifest, [key]).platform, platform);
+  }
+});
+
+test("a helper that does not know sign-release is told apart", { skip }, async () => {
+  const at = place();
+  const old = join(at.folder, "old-helper");
+  // What a helper built before `can` does with it: the usage, and exit 1.
+  writeFileSync(
+    old,
+    `#!/bin/sh\n[ "$1" = public ] && { echo ${"ab".repeat(32)}; exit 0; }\necho usage >&2\nexit 1\n`,
+    { mode: 0o755 },
+  );
+  assert.equal(await helperSigner(old).canSignRelease(), false);
+  assert.equal(await helperSigner(helper, (make(at), at.key)).canSignRelease(), true);
 });
 
 test("a cancelled prompt signs nothing", { skip }, () => {

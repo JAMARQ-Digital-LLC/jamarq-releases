@@ -8,6 +8,10 @@ Plain Markdown on purpose, quick to read (agentic-instructions
 Moved from the plan page's Done tab on 2026-11-23, as written there; an
 entry's "now", "still" or "not yet" means as of its own date. PR references rechecked 2026-11-23 against GitHub: 17 referenced in this repo, all merged.
 
+2026-12-23
+
+One Touch ID now signs a release for both computers: the publish command takes both files at once, and can withdraw both and report what is live. Atlas 0.94.0 and 0.94.1 were published to the private feed the same day.
+
 2026-12-11
 
 Added `releases-plan.md`, the owner's plain-language plan Atlas shows beside the facts it generates (step 3 of `[atlas-plan-rollout]`). The state file points to it; both are updated together.

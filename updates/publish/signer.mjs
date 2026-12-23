@@ -1,6 +1,8 @@
 // What signs a manifest. A signer is:
 //
-//   { publicKey: Buffer (32 raw bytes), sign(bytes): Promise<Buffer> (64 bytes) }
+//   { publicKey: Buffer (32 raw bytes), sign(bytes): Promise<Buffer> (64 bytes),
+//     canSignRelease(): Promise<boolean>,
+//     signRelease(payloads): Promise<Buffer[]> (one signature each, one prompt) }
 //
 // The real one is the helper in ../signer, on the owner's Mac. The others are
 // for tests and trials, with keys that no app trusts.
@@ -11,7 +13,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 export function throwawaySigner(pair = generateKeyPairSync("ed25519")) {
   const publicKey = pair.publicKey.export({ format: "der", type: "spki" }).subarray(-32);
-  return { publicKey, sign: async (bytes) => sign(null, bytes, pair.privateKey) };
+  const signed = (bytes) => sign(null, bytes, pair.privateKey);
+  return {
+    publicKey,
+    sign: async (bytes) => signed(bytes),
+    canSignRelease: async () => true,
+    signRelease: async (payloads) => payloads.map(signed),
+  };
 }
 
 /**
@@ -33,8 +41,8 @@ export function trialSigner(path) {
 }
 
 /**
- * The signing helper built from ../signer. Each signature asks for a
- * fingerprint; reading the public key does not.
+ * The signing helper built from ../signer. `sign` and `signRelease` each ask
+ * for one fingerprint; `public` and `can` do not.
  */
 export function helperSigner(helper, keyFile) {
   const call = (command, input) =>
@@ -46,5 +54,25 @@ export function helperSigner(helper, keyFile) {
   if (publicKey.length !== 32) {
     throw new Error("the signing helper gave no public key");
   }
-  return { publicKey, sign: async (bytes) => call("sign", bytes) };
+  return {
+    publicKey,
+    sign: async (bytes) => call("sign", bytes),
+    // A helper built before `sign-release` refuses `can` with its usage.
+    canSignRelease: async () => {
+      try {
+        execFileSync(helper, ["can", "sign-release"], { stdio: "ignore" });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    signRelease: async (payloads) => {
+      const input = JSON.stringify(payloads.map((payload) => payload.toString("base64")));
+      const out = call("sign-release", input);
+      if (out.length !== 64 * payloads.length) {
+        throw new Error("the signing helper gave the wrong number of signatures");
+      }
+      return payloads.map((_, index) => out.subarray(64 * index, 64 * (index + 1)));
+    },
+  };
 }

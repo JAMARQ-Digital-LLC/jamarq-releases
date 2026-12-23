@@ -7,7 +7,7 @@
 - The fleet rules in agentic-instructions `AGENTS.md` apply, the PR workflow included.
 - `updates/` is the private feed that will replace this one (`updates/README.md`):
   its Worker, publish command and the format both are held to. The Worker is
-  deployed and serves nothing: no key exists and nothing is published.
+  deployed and live: Atlas 0.94.0 and 0.94.1 were published on 2026-12-23.
 - Verify as Check runs it: `node --test publish/feed.test.mjs`,
   `node --check publish/publish.mjs`, `node --test updates/publish/publish.test.mjs`,
   `pnpm run verify` in `updates/worker`, `node --test updates/signer/signer.test.mjs`
@@ -35,6 +35,9 @@
   its test files and the module together, and never in a way installed copies
   cannot read. Create no bucket, key or Worker, deploy nothing and never publish
   with `--store r2 --apply` without the owner's yes. The Worker logs no request.
+- `publish`, `withdraw` and `status` take one or two platforms; keep the
+  one-platform `publish --platform --file` form and its dry-run words, which
+  Atlas's release script reads.
 - **`updates/signer/` holds the key every app trusts.** Never build or run the
   real helper (`build.sh`, `update-key`), and never test against the Secure
   Enclave or Touch ID: the owner does that. Tests use
