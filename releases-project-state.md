@@ -85,12 +85,16 @@ updates/publish/publish.test.mjs`, `pnpm run verify` in `updates/worker`,
 - **Private feed, stage 2 of the app update plan** (agentic-instructions
   `docs/app-update-plan.md`): `updates/` holds the Worker, the publish command,
   the format and its shared tests, and the signing helper (`updates/signer/`);
-  the apps' side is `app-update` in `jamarq-app-kit`. A folder feed and the
-  module passed a trial on the Mac and JASON-PC on 2026-12-22, and the bucket,
-  the Worker and `updates.jamarq.digital` are up since that day, empty and
-  deployed by hand. Open: the bucket's write key, the per-app keys, a deploy
-  workflow and its token, and making the signing keys (the owner's first Touch
-  ID use of the helper), each on the owner's yes.
+  the apps' side is `app-update` in `jamarq-app-kit`. The bucket, the Worker and
+  `updates.jamarq.digital` are up since 2026-12-22, deployed by hand. Atlas
+  0.94.0 and 0.94.1 were published on 2026-12-23 (reported by the owner's
+  coordinating session; this repo's sessions do not read the live feed). Open:
+  a deploy workflow and its token, on the owner's yes.
+- **One Touch ID per release (2026-12-23, owner).** `publish` takes both
+  platforms and signs with the helper's `sign-release`; `withdraw` takes both;
+  `status` reads. The owner rebuilds the helper once (`updates/README.md`, "The
+  signing key"); until then only the one-platform form publishes. Atlas's
+  Publish… and Withdraw… screen is built on it next, in Atlas.
 - **Danger list (2026-11-24, fleet sweep):** `AGENTS.md` (new, with the one-line `CLAUDE.md`) now has a "Danger list" section naming this repo's production hazards, written from its own files and checked against `main` (PROC-56, agentic-instructions `fleet-repo-baseline-findings`). Update it when deploy, data or verify paths change.
 - **Repo baseline ignores (2026-11-24, fleet sweep):** `.claude/worktrees/` is ignored by the repo's own `.gitignore`, so `scripts/repo-baseline-check.mjs` in agentic-instructions reports none of these for this repo (`fleet-repo-baseline-findings`). The danger list and ESLint findings, where this repo has them, stay queued there.
 - **Node 26.13.1 (2026-11-24, `[node-lts-move]` in agentic-instructions).** `check.yml` sets up Node 26.13.1 (was 24). Node 22 reaches end of life on 2027-04-30.

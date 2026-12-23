@@ -9,7 +9,7 @@ import { after, test } from "node:test";
 import { fileName, openManifest, sha256 } from "../format.mjs";
 import { vectors } from "../vectors/make.mjs";
 import { run } from "./cli.mjs";
-import { publish, withdraw } from "./publish.mjs";
+import { publish, publishRelease, status, withdraw } from "./publish.mjs";
 import { throwawaySigner } from "./signer.mjs";
 import { dirStore } from "./store-dir.mjs";
 import { r2Store, signRequest } from "./store-r2.mjs";
@@ -380,4 +380,285 @@ test("publish and withdraw work over the S3 API", async () => {
   } finally {
     server.close();
   }
+});
+
+const WINDOWS = "windows-x86_64";
+const BOTH = [PLATFORM, WINDOWS];
+const exe = (text) => Buffer.from(`MZ ${text}`);
+const both = (version) => [
+  { platform: PLATFORM, file: zip(version) },
+  { platform: WINDOWS, file: exe(version) },
+];
+/** A signer that records each release it is asked about. */
+function counted(more = {}) {
+  const asked = [];
+  const real = throwawaySigner();
+  return {
+    ...real,
+    asked,
+    sign: () => assert.fail("a release asked platform by platform"),
+    signRelease: (payloads) => {
+      asked.push(payloads.length);
+      return real.signRelease(payloads);
+    },
+    ...more,
+  };
+}
+const releaseBoth = (store, version, more = {}) =>
+  publishRelease({
+    store,
+    signer: counted(),
+    app: APP,
+    version,
+    files: both(version),
+    apply: true,
+    ...more,
+  });
+const latestOf = async (store, platform) => {
+  const bytes = await store.get(`${APP}/${platform}/latest`);
+  return bytes && JSON.parse(bytes.subarray(bytes.indexOf(0x0a) + 1)).version;
+};
+
+/** Like `watched`, but the writes keep the platform. */
+function traced(store, { fail } = {}) {
+  const writes = [];
+  return {
+    ...store,
+    writes,
+    async put(key, bytes) {
+      if (fail?.test(key)) throw new Error("the connection dropped");
+      writes.push(`put ${key.slice(APP.length + 1)}`);
+      await store.put(key, bytes);
+    },
+    async delete(key) {
+      writes.push(`delete ${key.slice(APP.length + 1)}`);
+      await store.delete(key);
+    },
+  };
+}
+
+test("a release uploads both, signs once, then puts both live", async () => {
+  const store = traced(dirStore(temp()));
+  const signing = counted();
+  const signRelease = signing.signRelease;
+  signing.signRelease = (payloads) => {
+    store.writes.push("sign");
+    return signRelease(payloads);
+  };
+  const result = await releaseBoth(store, "1.0.0", { signer: signing, notes: "First." });
+  assert.equal(result.published, true);
+  assert.deepEqual(signing.asked, [2]);
+  assert.deepEqual(store.writes, [
+    `put ${PLATFORM}/${fileName(APP, PLATFORM, "1.0.0")}`,
+    `put ${WINDOWS}/${fileName(APP, WINDOWS, "1.0.0")}`,
+    "sign",
+    `put ${PLATFORM}/versions/1.0.0`,
+    `put ${WINDOWS}/versions/1.0.0`,
+    `put ${PLATFORM}/latest`,
+    `put ${WINDOWS}/latest`,
+  ]);
+  for (const platform of BOTH) {
+    const bytes = await store.get(`${APP}/${platform}/latest`);
+    assert.equal(openManifest(bytes, [signing.publicKey]).platform, platform);
+  }
+});
+
+test("a helper too old for a release stops it before any upload", async () => {
+  const store = traced(dirStore(temp()));
+  const signer = counted({ canSignRelease: async () => false });
+  await assert.rejects(releaseBoth(store, "1.0.0", { signer }), /older than this command: rebuild/);
+  assert.deepEqual(store.writes, []);
+  assert.deepEqual(signer.asked, []);
+});
+
+test("one platform refusing leaves the store untouched", async () => {
+  const folder = dirStore(temp());
+  await release(folder, "1.0.0");
+  const store = traced(folder);
+  const refused = async (files, why, version = "1.1.0") => {
+    await assert.rejects(releaseBoth(store, version, { files }), why);
+    assert.deepEqual(store.writes, []);
+  };
+  const [mac, windows] = both("1.1.0");
+  await refused([mac, { ...windows, file: zip("not an installer") }], /not a windows-x86_64/);
+  await refused([mac, mac], /each once/);
+  await refused([], /one or two/);
+  await releaseBoth(folder, "1.2.0", { files: [both("1.2.0")[1]] });
+  await refused(both("1.1.0"), /windows-x86_64: 1.1.0 is not newer than 1.2.0/);
+  await refused(
+    [
+      { platform: PLATFORM, file: zip("1.2.0") },
+      { platform: WINDOWS, file: exe("another") },
+    ],
+    /another file/,
+    "1.2.0",
+  );
+  await withdraw({ store: folder, app: APP, platform: WINDOWS, apply: true });
+  await refused(both("1.2.0"), /was withdrawn/, "1.2.0");
+  await assert.rejects(
+    releaseBoth(store, "1.3.0", { notes: "x".repeat(70000) }),
+    /shorten the notes/,
+  );
+  assert.deepEqual(store.writes, []);
+});
+
+test("a platform already published with the same file is said and left out", async () => {
+  const store = dirStore(temp());
+  await release(store, "1.0.0", { file: zip("1.0.0") });
+  const signer = counted();
+  const lines = [];
+  const result = await releaseBoth(store, "1.0.0", { signer, log: (line) => lines.push(line) });
+  assert.deepEqual(signer.asked, [1]);
+  assert.deepEqual(
+    result.platforms.map(({ platform }) => platform),
+    [WINDOWS],
+  );
+  assert.ok(lines.includes(`${APP} 1.0.0 for ${PLATFORM} is already published.`));
+  const again = counted({ canSignRelease: () => assert.fail("nothing to sign") });
+  assert.equal((await releaseBoth(store, "1.0.0", { signer: again })).already, true);
+});
+
+test("a failure between the two latest writes is reported and finished by a second run", async () => {
+  const folder = dirStore(temp());
+  await releaseBoth(folder, "1.0.0");
+  const store = traced(folder, { fail: /windows-x86_64\/latest$/ });
+  await assert.rejects(releaseBoth(store, "1.1.0"), {
+    message: `the connection dropped\nPublished now: ${PLATFORM}. Not published: ${WINDOWS}. Run the same command again to finish.`,
+  });
+  assert.equal(await latestOf(folder, PLATFORM), "1.1.0");
+  assert.equal(await latestOf(folder, WINDOWS), "1.0.0");
+  const signer = counted();
+  await releaseBoth(folder, "1.1.0", { signer });
+  assert.deepEqual(signer.asked, [1]);
+  assert.equal(await latestOf(folder, WINDOWS), "1.1.0");
+});
+
+test("a signature that does not check out stops both", async () => {
+  const store = dirStore(temp());
+  const real = throwawaySigner();
+  const signer = counted({
+    publicKey: real.publicKey,
+    signRelease: async ([first]) => [await real.sign(first), Buffer.alloc(64)],
+  });
+  await assert.rejects(releaseBoth(store, "1.0.0", { signer }), /Published now: nothing/);
+  for (const platform of BOTH) {
+    assert.deepEqual(await store.list(`${APP}/${platform}/versions/`), []);
+    assert.equal(await latestOf(store, platform), null);
+  }
+});
+
+test("withdraw takes both, or neither if one would refuse", async () => {
+  const folder = dirStore(temp());
+  await releaseBoth(folder, "1.0.0");
+  await releaseBoth(folder, "1.1.0");
+  const store = traced(folder);
+  const args = { store, app: APP, platforms: BOTH, apply: true };
+  const lines = [];
+  await withdraw({ ...args, apply: false, log: (line) => lines.push(line) });
+  assert.equal(lines.filter((line) => line.includes("the feed then offers 1.0.0")).length, 2);
+  const missing = `${APP}/${WINDOWS}/${fileName(APP, WINDOWS, "1.0.0")}`;
+  const kept = await folder.get(missing);
+  await folder.delete(missing);
+  await assert.rejects(withdraw(args), /did not read back/);
+  assert.deepEqual(store.writes, []);
+  await folder.put(missing, kept);
+  assert.deepEqual((await withdraw(args)).platforms, [
+    { platform: PLATFORM, version: "1.1.0", now: "1.0.0" },
+    { platform: WINDOWS, version: "1.1.0", now: "1.0.0" },
+  ]);
+  for (const platform of BOTH) assert.equal(await latestOf(folder, platform), "1.0.0");
+});
+
+test("a withdraw that stops half way says which platform is left", async () => {
+  const folder = dirStore(temp());
+  await releaseBoth(folder, "1.0.0");
+  await releaseBoth(folder, "1.1.0");
+  const store = traced(folder, { fail: /windows-x86_64\/latest$/ });
+  await assert.rejects(withdraw({ store, app: APP, platforms: BOTH, apply: true }), {
+    message: `the connection dropped\nWithdrawn now: ${PLATFORM}. Still offered: ${WINDOWS}. To finish, withdraw with only --platform ${WINDOWS}.`,
+  });
+});
+
+test("status says what is live and what a withdraw would go back to, and only reads", async () => {
+  const folder = dirStore(temp());
+  await release(folder, "1.0.0", { now: new Date("2027-01-05T12:00:00Z") });
+  await release(folder, "1.1.0", { now: new Date("2027-01-06T12:00:00.500Z") });
+  await assert.rejects(release(watched(folder, { fail: /latest$/ }), "1.2.0"), /dropped/);
+  const store = traced(folder);
+  assert.deepEqual(await status({ store, app: APP, platforms: BOTH }), {
+    app: APP,
+    platforms: {
+      [PLATFORM]: {
+        version: "1.1.0",
+        published: "2027-01-06T12:00:00Z",
+        kept: ["1.1.0", "1.0.0"],
+        withdrawTo: "1.0.0",
+      },
+      [WINDOWS]: { version: null, published: null, kept: [], withdrawTo: null },
+    },
+  });
+  assert.deepEqual(store.writes, []);
+});
+
+test("the command takes a release, a withdraw and a status of both", async () => {
+  const folder = temp();
+  writeFileSync(join(folder, "app=1.zip"), zip("cli"));
+  writeFileSync(join(folder, "setup.exe"), exe("cli"));
+  const feed = `dir:${folder}/feed`;
+  const files = [
+    "--file",
+    `${PLATFORM}=${folder}/app=1.zip`,
+    "--file",
+    `${WINDOWS}=${folder}/setup.exe`,
+  ];
+  const platforms = ["--platform", PLATFORM, "--platform", WINDOWS];
+  const lines = [];
+  const call = (args) => {
+    lines.length = 0;
+    return run([...args, "--app", APP, "--store", feed], { log: (line) => lines.push(line) });
+  };
+  const publishing = ["publish", "--version", "1.0.0", ...files];
+  assert.equal((await call(publishing)).dryRun, true);
+  assert.equal(lines.filter((line) => line.startsWith(`Publish ${APP} 1.0.0 for `)).length, 2);
+  await call([...publishing, "--trial-key", join(folder, "trial.pem"), "--apply"]);
+  assert.deepEqual(lines.slice(-2), [
+    `Published ${APP} 1.0.0 for ${PLATFORM}.`,
+    `Published ${APP} 1.0.0 for ${WINDOWS}.`,
+  ]);
+  await call(["status", ...platforms, "--json"]);
+  assert.equal(lines.length, 1);
+  assert.equal(JSON.parse(lines[0]).platforms[WINDOWS].version, "1.0.0");
+  await call(["status", ...platforms]);
+  assert.match(lines[1], /windows-x86_64: 1.0.0, published .*goes back to nothing/);
+  assert.equal((await call(["withdraw", ...platforms])).dryRun, true);
+
+  await assert.rejects(call(["publish", "--version", "1.1.0", ...files, "--platform", PLATFORM]), {
+    message: /one platform and one file/,
+  });
+  await assert.rejects(
+    call(["publish", "--version", "1.1.0", "--file", `${folder}/setup.exe`]),
+    /<platform>=<path>/,
+  );
+});
+
+test("the one-platform form keeps the words Atlas reads", async () => {
+  const folder = temp();
+  const file = join(folder, "app.zip");
+  writeFileSync(file, zip("words"));
+  const lines = [];
+  const args = ["publish", "--app", APP, "--platform", PLATFORM, "--file", file];
+  const call = (version, more = []) => {
+    lines.length = 0;
+    return run([...args, "--version", version, "--store", `dir:${folder}/feed`, ...more], {
+      log: (line) => lines.push(line),
+    });
+  };
+  const to = `the folder ${join(folder, "feed")}`;
+  await call("1.0.0");
+  assert.equal(lines[0], `Publish ${APP} 1.0.0 for ${PLATFORM} to ${to} (now nothing).`);
+  await call("1.0.0", ["--apply"]);
+  await call("1.1.0");
+  assert.equal(lines[0], `Publish ${APP} 1.1.0 for ${PLATFORM} to ${to} (now 1.0.0).`);
+  await call("1.0.0");
+  assert.deepEqual(lines, [`${APP} 1.0.0 for ${PLATFORM} is already published.`]);
 });
