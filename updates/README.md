@@ -3,8 +3,9 @@
 A signed manifest per app and platform, and the files it names, served from a
 private bucket. [`FORMAT.md`](FORMAT.md) is the format and the addresses.
 
-It is being built and is not live: no bucket, Worker, key or address exists yet,
-and no app reads it. Installed apps still use the public feed described in the
+The bucket, the Worker and its address have existed since 2026-12-22, and the
+bucket is empty: no key exists, so everything but `/version` answers 404, and no
+app reads it. Installed apps still use the public feed described in the
 [root README](../README.md), which this does not change.
 
 | Folder       | What it is                                                  |
@@ -91,7 +92,8 @@ Each app has its own key. The Worker holds only its SHA-256, in a secret named
 `APP_KEY_SHA256_<APP>` (dashes as underscores); two hashes, comma-separated,
 while a key is replaced. It logs no requests. `GET /version` answers without a
 key with the build stamp, from the `BUILD_VERSION` and `BUILD_COMMIT` variables
-a deploy sets. There is no deploy workflow yet.
+a deploy sets. There is no deploy workflow yet: a deploy is run by hand, on the
+owner's yes, from a clean checkout of `main`.
 
 ```bash
 cd updates/worker && pnpm install --frozen-lockfile && pnpm run verify

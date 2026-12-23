@@ -6,7 +6,8 @@
 - Read `releases-project-state.md` first and keep it current.
 - The fleet rules in agentic-instructions `AGENTS.md` apply, the PR workflow included.
 - `updates/` is the private feed that will replace this one (`updates/README.md`):
-  its Worker, publish command and the format both are held to. It is not live.
+  its Worker, publish command and the format both are held to. The Worker is
+  deployed and serves nothing: no key exists and nothing is published.
 - Verify as Check runs it: `node --test publish/feed.test.mjs`,
   `node --check publish/publish.mjs`, `node --test updates/publish/publish.test.mjs`,
   `pnpm run verify` in `updates/worker`, `node --test updates/signer/signer.test.mjs`
