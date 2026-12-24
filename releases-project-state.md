@@ -26,6 +26,7 @@ Working state for the update feed; durable detail is in `README.md` and `publish
 - Verify, as Check runs it: `node --test publish/feed.test.mjs`,
   `node --check publish/publish.mjs`, `node --test
 updates/publish/publish.test.mjs`, `pnpm run verify` in `updates/worker`,
+  `node scripts/osv-gate.mjs -- scan source --recursive .` (needs osv-scanner),
   `node --test updates/signer/signer.test.mjs` (macOS, the `signer` job),
   `actionlint`.
 - `updates/` is the private feed (`updates/README.md`); `publish/` is the public
@@ -82,6 +83,11 @@ updates/publish/publish.test.mjs`, `pnpm run verify` in `updates/worker`,
 
 ## Active Task State & Known Regressions
 
+- **Security scan (2026-12-24).** The required `test` check runs osv-scanner
+  2.7.1 over every lockfile through `scripts/osv-gate.mjs`, a copy of the
+  agentic-instructions gate. Until now CI scanned nothing, though the registry
+  called the gate blocking. The Worker has only development packages, so an
+  advisory in one is reported and does not block.
 - **Private feed, stage 2 of the app update plan** (agentic-instructions
   `docs/app-update-plan.md`): `updates/` holds the Worker, the publish command,
   the format and its shared tests, and the signing helper (`updates/signer/`);
