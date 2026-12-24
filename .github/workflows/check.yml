@@ -201,6 +201,23 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run verify
 
+      # Advisories in any lockfile here. Dev-only packages are reported and do
+      # not block. The gate files are copies: change them in agentic-instructions.
+      - name: Run security gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="2.7.1"
+          sha="fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8"
+          bin="${RUNNER_TEMP}/osv-bin"
+          mkdir -p "${bin}"
+          curl -sSfL --connect-timeout 15 --max-time 120 --retry 2 --retry-all-errors --retry-delay 3 \
+            "https://github.com/google/osv-scanner/releases/download/v${version}/osv-scanner_linux_amd64" -o "${bin}/osv-scanner"
+          echo "${sha}  ${bin}/osv-scanner" | sha256sum -c -
+          chmod +x "${bin}/osv-scanner"
+          export PATH="${bin}:${PATH}"
+          node scripts/osv-gate.mjs -- scan source --recursive --experimental-exclude node_modules .
+
       # Pinned and checksum-verified, as in the app repositories.
       - name: Lint workflows
         shell: bash
