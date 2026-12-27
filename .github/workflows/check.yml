@@ -27,13 +27,46 @@ jobs:
     # Not a required check. Public repository: hosted runners only.
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # actions: read lets a push find the last commit this workflow passed on.
+    # actions: read lets a push find the last commit this workflow passed on;
+    # pull-requests: read lets it ask whether a pull request is still a draft.
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
       code: ${{ steps.classify.outputs.code }}
+      # 'true' only while the pull request is still a draft when this job runs.
+      draft: ${{ steps.draft.outputs.draft }}
     steps:
+      # The event's draft flag is as old as the event. A push sent a second before
+      # "gh pr ready" can start its run after the ready run, cancel it, and skip
+      # every heavy job on a flag that is no longer true, which GitHub counts as
+      # passing. So a run whose event says draft asks GitHub. A run whose event
+      # says ready never skips, so a lagging answer cannot undo the ready event's
+      # own run. No answer means not a draft: everything runs
+      # (agentic-instructions docs/github-actions-maintenance.md, "Draft pull
+      # requests").
+      - name: Read the draft state
+        id: draft
+        if: ${{ github.event_name == 'pull_request' }}
+        shell: bash
+        env:
+          EVENT_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          draft=false
+          if [[ "${EVENT_DRAFT}" == "true" ]]; then
+            live="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .draft)" \
+              || live="unread"
+            echo "The event says draft; GitHub now says draft: ${live}."
+            if [[ "${live}" == "true" ]]; then
+              draft=true
+            fi
+          fi
+          echo "draft=${draft}" >> "${GITHUB_OUTPUT}"
+
       - uses: actions/checkout@v7
         with:
           # The classification and Gitleaks both read a commit range.
@@ -169,7 +202,7 @@ jobs:
   test:
     # Required check: keep the job id `test`.
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || (github.event.pull_request.draft != true && needs.changes.outputs.code != 'false')) }}
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || (needs.changes.outputs.draft != 'true' && needs.changes.outputs.code != 'false')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -241,7 +274,7 @@ jobs:
   # a guard key in software: no Secure Enclave, Touch ID or secret.
   signer:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.result == 'success' && github.event.pull_request.draft != true && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.draft != 'true' && needs.changes.outputs.code != 'false' }}
     runs-on: macos-latest
     timeout-minutes: 10
     steps:
