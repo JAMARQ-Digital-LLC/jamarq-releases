@@ -158,6 +158,7 @@ Order: A, B, then C last; C waits on the Vaexil Studio build.
 
 ## Temporary Logic Rules & Constraints
 
+- CI asks GitHub whether a pull request is still a draft (2026-12-27, `[ci-draft-live-rollout]` in agentic-instructions): the `changes` job gives a `draft` output, and the heavy jobs read that, never `github.event.pull_request.draft`, which can be out of date and skip every check on a ready pull request.
 - Public repo: no tokens, private paths or internal notes in any file here.
 - Nothing is published by hand. A rollback copies an old manifest into
   `<app>-latest`; it stops updates, it never downgrades.
