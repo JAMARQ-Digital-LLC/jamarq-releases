@@ -153,8 +153,16 @@ updates/publish/publish.test.mjs`, `pnpm run verify` in `updates/worker`,
   in `publish/feed.mjs` with its feed test, then roll the new pin out with the
   app's release workflow. A new app, not a rename: no `FEED_MIRRORS` entry.
   Done when `vaexil-studio-latest` serves its first manifest.
+- **D. Refuse to put an older version on the feed.** `publish/publish.mjs`
+  reads the version `<app>-latest` offers but compares it only for equality, so
+  publishing an older line replaces a newer manifest and newer installs stop
+  being offered updates (checked 2026-12-30, from the 2026-11-26 code audit).
+  Vaexil Mod Manager and Keeplight publish through it. Done when a version lower
+  than the feed's is refused before anything is uploaded, the same version can
+  still finish a run that failed, tests cover both, and the callers' pins move
+  together. A rollback stays a hand copy of the old manifest.
 
-Order: A, B, then C last; C waits on the Vaexil Studio build.
+Order: A, B, D, then C last; C waits on the Vaexil Studio build.
 
 ## Temporary Logic Rules & Constraints
 
