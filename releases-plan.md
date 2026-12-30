@@ -23,7 +23,7 @@ The other open items are small tidy-ups, and one first release is waiting on you
 
 ## Next
 
-First the Modlist Launcher release, then correcting this repo's entry in the registry so it names the right callers. Last, adding Vaexil Studio's feed, which waits on Vaexil Studio's first release and needs nothing before then.
+First the Modlist Launcher release, then correcting this repo's entry in the registry so it names the right callers. Then a small guard, so an older version can never replace a newer one on the feed. Last, adding Vaexil Studio's feed, which waits on Vaexil Studio's first release and needs nothing before then.
 
 ## Roadmap
 
