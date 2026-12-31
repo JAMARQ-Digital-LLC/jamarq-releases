@@ -1,5 +1,5 @@
 # Install safety settings, as in the other JAMARQ Workers.
-minimumReleaseAge: 1440
+minimumReleaseAge: 4320
 blockExoticSubdeps: true
 
 # Dependency install scripts run only for packages set to true here. Wrangler

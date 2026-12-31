@@ -46,6 +46,7 @@ updates/publish/publish.test.mjs`, `pnpm run verify` in `updates/worker`,
 
 ## Current Structural Milestones / Active Feature Goals
 
+- **Build steps are named by exact commit (2026-12-31, `[build-and-helpers-tighten]` in agentic-instructions).** Every outside GitHub Actions step names a full commit with its version in a comment; Dependabot raises both. New package versions wait three days (`minimumReleaseAge: 4320`).
 - **History moved off the plan page (2026-11-23).** Finished work, the dated ledger and completed setup now live in `releases-history.md`; the plan page's Done tab keeps the last two weeks and links to it (agentic-instructions `docs/project-plan-artifact.md`, "Where history lives").
 - Feeds, checked first-hand 18 Nov 2026 (manifest `version` and `pub_date`):
   Studio 0.1.356 (18 Nov), Pulse 0.2.178 (18 Nov), Vaexbot 0.1.255 (16 Nov),
