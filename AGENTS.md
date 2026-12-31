@@ -10,6 +10,7 @@
   deployed and live: Atlas 0.94.0 and 0.94.1 were published on 2026-12-23.
 - Verify as Check runs it: `node --test publish/feed.test.mjs`,
   `node --check publish/publish.mjs`, `node --test updates/publish/publish.test.mjs`,
+  `node --test updates/publish/scan.test.mjs` (needs `gitleaks` and 7-Zip),
   `pnpm run verify` in `updates/worker`, `node --test updates/signer/signer.test.mjs`
   (macOS) and `actionlint`.
 

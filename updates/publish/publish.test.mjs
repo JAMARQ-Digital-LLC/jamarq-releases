@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileName, openManifest, sha256 } from "../format.mjs";
 import { vectors } from "../vectors/make.mjs";
-import { run } from "./cli.mjs";
+import { run as command } from "./cli.mjs";
 import { publish, publishRelease, status, withdraw } from "./publish.mjs";
 import { throwawaySigner } from "./signer.mjs";
 import { dirStore } from "./store-dir.mjs";
@@ -20,6 +20,9 @@ const temp = () => {
   return temps.at(-1);
 };
 after(() => temps.forEach((path) => rmSync(path, { recursive: true, force: true })));
+
+/** The command without its look inside the files, which are not real apps here (scan.test.mjs has that). */
+const run = (args, options) => command(args, { scan: () => {}, ...options });
 
 const APP = "scratch-app";
 const PLATFORM = "macos-aarch64";

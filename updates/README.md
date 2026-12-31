@@ -11,7 +11,7 @@ this does not change.
 | Folder       | What it is                                                  |
 | ------------ | ----------------------------------------------------------- |
 | `worker/`    | The Cloudflare Worker that serves the feed                  |
-| `publish/`   | The publish and withdraw command                            |
+| `publish/`   | The publish and withdraw command, and its scan for secrets  |
 | `signer/`    | The helper that holds the signing key on the publishing Mac |
 | `vectors/`   | Test files the apps' update module checks too               |
 | `format.mjs` | The format, for the command and the tests                   |
@@ -42,6 +42,17 @@ checked, the helper signs all the manifests at one prompt, every version's
 manifest is saved, and each `latest` is replaced, last. Only then are old
 versions cleared; the newest five are kept. If it stops part way, it says what
 is published and what is not: run the same command again to finish.
+
+Before any of that, and in a dry run too, each file is unpacked and searched for
+secrets (`publish/scan.mjs`, `publish/scan.toml`). One found, a file that can't
+be opened or a missing tool stops the publish. It needs `gitleaks` and `7zz`
+(`brew install gitleaks sevenzip`), and names the file and the rule, never the
+secret. Two limits:
+
+- An installer 7-Zip can't open, which today means one made with Inno Setup,
+  needs the folder it was made from: `--contents windows-x86_64=<folder>`.
+- Text a program keeps compressed is not read, such as the page files Tauri packs
+  into its executable.
 
 The one-platform form, `--platform <platform> --file <file>`, still works. It
 signs with the helper's `sign`, so an older helper can run it.
