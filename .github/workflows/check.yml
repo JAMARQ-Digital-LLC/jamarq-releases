@@ -67,7 +67,7 @@ jobs:
           fi
           echo "draft=${draft}" >> "${GITHUB_OUTPUT}"
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The classification and Gitleaks both read a commit range.
           fetch-depth: 0
@@ -215,8 +215,8 @@ jobs:
           echo "::error::The changes job (classification and secret scan) did not succeed: ${{ needs.changes.result }}. Fix or rerun it."
           exit 1
 
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26.13.1"
       - run: node --test publish/feed.test.mjs
@@ -304,8 +304,8 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26.13.1"
       - run: node --test updates/signer/signer.test.mjs
