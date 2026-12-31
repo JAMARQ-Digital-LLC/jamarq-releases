@@ -4,7 +4,7 @@
 //   node updates/publish/cli.mjs publish --app <app> --version <x.y.z>
 //     --file <platform>=<path> [--file <platform>=<path>] [--notes-file <path>]
 //     --store <store> [--signer-helper <path> [--signer-key <file>]]
-//     [--trial-key <file>] [--apply]
+//     [--trial-key <file>] [--contents <platform>=<folder>] [--apply]
 //   node updates/publish/cli.mjs publish --app <app> --platform <platform>
 //     --version <x.y.z> --file <path> ...            (one platform, as before)
 //   node updates/publish/cli.mjs withdraw --app <app> --platform <platform>
@@ -19,6 +19,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { publish, publishRelease, status, withdraw } from "./publish.mjs";
+import { scanForSecrets } from "./scan.mjs";
 import { helperSigner, throwawaySigner, trialSigner } from "./signer.mjs";
 import { dirStore } from "./store-dir.mjs";
 import { r2Store } from "./store-r2.mjs";
@@ -43,18 +44,25 @@ function openStore(name, env) {
   });
 }
 
-/** A release's `--file <platform>=<path>` values. */
-function releaseFiles(values) {
+/** The `<platform>=<path>` values of `--file` or `--contents`. */
+function perPlatform(values, option = "--file") {
   return values.map((value) => {
     const split = value.indexOf("=");
     if (split < 1 || split === value.length - 1) {
-      throw new Error("--file needs <platform>=<path>, or name one with --platform");
+      throw new Error(
+        option === "--file"
+          ? "--file needs <platform>=<path>, or name one with --platform"
+          : `${option} needs <platform>=<path>`,
+      );
     }
     return { platform: value.slice(0, split), path: value.slice(split + 1) };
   });
 }
 
-export async function run(argv, { env = process.env, log = console.log } = {}) {
+export async function run(
+  argv,
+  { env = process.env, log = console.log, scan = scanForSecrets } = {},
+) {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -63,6 +71,7 @@ export async function run(argv, { env = process.env, log = console.log } = {}) {
       platform: { type: "string", multiple: true },
       version: { type: "string" },
       file: { type: "string", multiple: true },
+      contents: { type: "string", multiple: true },
       "notes-file": { type: "string" },
       "trial-key": { type: "string" },
       "signer-helper": { type: "string" },
@@ -133,7 +142,21 @@ export async function run(argv, { env = process.env, log = console.log } = {}) {
   const read = (path) => readFileSync(path);
   const files = single
     ? [{ platform: platforms[0], path: required("file")[0] }]
-    : releaseFiles(required("file"));
+    : perPlatform(required("file"));
+  // A dry run scans too, so a secret is found before anybody is asked to sign.
+  const contents = perPlatform(values.contents ?? [], "--contents");
+  for (const { platform } of contents) {
+    if (!files.some((file) => file.platform === platform)) {
+      throw new Error(`--contents names ${platform}, which has no --file`);
+    }
+  }
+  for (const { platform, path } of files) {
+    const folder = contents.find((given) => given.platform === platform)?.path;
+    await scan(
+      { platform, path: resolve(path), contents: folder && resolve(folder) },
+      { env, log },
+    );
+  }
   const options = {
     store,
     signer,

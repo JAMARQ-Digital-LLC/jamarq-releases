@@ -83,6 +83,15 @@ updates/publish/publish.test.mjs`, `pnpm run verify` in `updates/worker`,
 
 ## Active Task State & Known Regressions
 
+- **Files are searched for secrets before they are published (2026-12-31,
+  `[lesson-checks]` in agentic-instructions, APP-SEC-39).** `updates/publish`
+  unpacks each file and runs Gitleaks over the text inside, in a dry run too.
+  Tried on Atlas 0.97.1's Mac zip (about 6 s) and seven installed Mac apps, all
+  clean; not yet on a real Windows installer. An Inno Setup installer, such as
+  Ledger's, needs `--contents`. The public feed's `publish/` action has no scan:
+  adding one means moving every caller's pin.
+- **CI's own secret scan starts at the last passing push (2026-12-31),** so
+  commits from a failed or cancelled run are scanned too.
 - **Security scan (2026-12-24).** The required `test` check runs osv-scanner
   2.7.1 over every lockfile through `scripts/osv-gate.mjs`, a copy of the
   agentic-instructions gate. Until now CI scanned nothing, though the registry

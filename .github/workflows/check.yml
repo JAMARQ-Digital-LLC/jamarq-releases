@@ -109,6 +109,7 @@ jobs:
               git merge-base --is-ancestor "${base}" "${GITHUB_SHA}" \
                 || everything "The last passing commit ${base} is not behind this one"
               echo "Comparing with the last passing commit ${base}."
+              echo "base=${base}" >> "${GITHUB_OUTPUT}"
               head="${GITHUB_SHA}"
               ;;
             *)
@@ -181,23 +182,25 @@ jobs:
       - name: Scan changed commits
         shell: bash
         env:
-          PUSH_BEFORE: ${{ github.event.before }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          # A push scans from the last commit this workflow passed on, so commits
+          # from a failed or cancelled run are still scanned.
+          PASSED_BASE: ${{ steps.classify.outputs.base }}
         run: |
           set -euo pipefail
-          zero="0000000000000000000000000000000000000000"
           case "${GITHUB_EVENT_NAME}" in
             pull_request) base="${PR_BASE_SHA}" ;;
-            push) base="${PUSH_BEFORE}" ;;
+            push) base="${PASSED_BASE}" ;;
             *) base="" ;;
           esac
-          if [[ -n "${base}" && "${base}" != "${zero}" ]]; then
-            range="${base}..${GITHUB_SHA}"
+          if [[ -n "${base}" ]] && git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "Scanning commits: ${base}..${GITHUB_SHA}"
+            gitleaks git --log-opts="${base}..${GITHUB_SHA}" --redact=100 --exit-code=1 --no-banner --no-color
           else
-            range="${GITHUB_SHA}^..${GITHUB_SHA}"
+            # No known scanned base: scan every commit, never just the last one.
+            echo "Scanning every commit reachable from ${GITHUB_SHA}"
+            gitleaks git --log-opts="${GITHUB_SHA}" --redact=100 --exit-code=1 --no-banner --no-color
           fi
-          echo "Scanning commits: ${range}"
-          gitleaks git --log-opts="${range}" --redact=100 --exit-code=1 --no-banner --no-color
 
   test:
     # Required check: keep the job id `test`.
@@ -222,6 +225,29 @@ jobs:
       # The private feed (updates/). The Worker's own tests use Wrangler's local
       # mode: no Cloudflare account or secret is involved.
       - run: node --test updates/publish/publish.test.mjs
+
+      # The scan of an app's files before it is published runs the real Gitleaks.
+      - name: Install Gitleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Copy a pinned file from the runner's release cache when it has one, else
+          # download it, giving up on a transfer under 100 KB/s for 20 s or past 2 min. The sha256 check below still applies.
+          fetch_release() {
+            local cached="/opt/jamarq-tools/releases/${1#https://}"
+            if [ -f "${cached}" ]; then cp "${cached}" "$2"; return; fi
+            curl -sSfL --connect-timeout 15 --max-time 120 --speed-limit 102400 --speed-time 20 --retry 2 --retry-all-errors --retry-delay 3 "$1" -o "$2"
+          }
+          version="8.30.1"
+          archive="gitleaks_${version}_linux_x64.tar.gz"
+          expected_sha="551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+          bin="${RUNNER_TEMP}/gitleaks-bin"
+          mkdir -p "${bin}"
+          fetch_release "https://github.com/gitleaks/gitleaks/releases/download/v${version}/${archive}" "${RUNNER_TEMP}/${archive}"
+          echo "${expected_sha}  ${RUNNER_TEMP}/${archive}" | sha256sum -c -
+          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${bin}" gitleaks
+          echo "${bin}" >> "${GITHUB_PATH}"
+      - run: node --test updates/publish/scan.test.mjs
       - name: Verify the feed Worker
         shell: bash
         working-directory: updates/worker
