@@ -84,6 +84,10 @@ updates/publish/publish.test.mjs`, `pnpm run verify` in `updates/worker`,
 
 ## Active Task State & Known Regressions
 
+- **`ws` raised past Wrangler's pin (2026-12-31).** Miniflare pins 8.23.1, which
+  has two advisories, so `updates/worker/pnpm-workspace.yaml` overrides it to
+  8.23.4. Development only: the feed Worker ships no package. Remove the
+  override once Miniflare takes 8.23.4 itself.
 - **Files are searched for secrets before they are published (2026-12-31,
   `[lesson-checks]` in agentic-instructions, APP-SEC-39).** `updates/publish`
   unpacks each file and runs Gitleaks over the text inside, in a dry run too.
