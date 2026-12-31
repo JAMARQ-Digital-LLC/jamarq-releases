@@ -16,8 +16,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { openManifest, payloadBytes } from "../format.mjs";
-import { run } from "../publish/cli.mjs";
+import { run as command } from "../publish/cli.mjs";
 import { helperSigner } from "../publish/signer.mjs";
+
+/** The command without its look inside the files, which are not real apps here (publish/scan.test.mjs has that). */
+const run = (args, options) => command(args, { scan: () => {}, ...options });
 
 const skip = process.platform !== "darwin" && "the helper is built only on macOS";
 const source = (name) => join(import.meta.dirname, name);
