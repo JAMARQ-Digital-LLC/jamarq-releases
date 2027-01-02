@@ -47,10 +47,14 @@ Before any of that, and in a dry run too, each file is unpacked and searched for
 secrets (`publish/scan.mjs`, `publish/scan.toml`). One found, a file that can't
 be opened or a missing tool stops the publish. It needs `gitleaks` and `7zz`
 (`brew install gitleaks sevenzip`), and names the file and the rule, never the
-secret. Two limits:
+secret. Three limits:
 
 - An installer 7-Zip can't open, which today means one made with Inno Setup,
   needs the folder it was made from: `--contents windows-x86_64=<folder>`.
+- A program that hides keys holds a list of their prefixes, which can run into
+  ordinary words. Such a GitHub or Google match, with no digit and ten small
+  letters in a row, is not taken for a key; about one real key in 40,000 looks
+  like that.
 - Text a program keeps compressed is not read, such as the page files Tauri packs
   into its executable.
 

@@ -48,3 +48,19 @@ id = "jamarq-signed-token"
 description = "A signed token (JWT), such as a Turso database token"
 regex = '''eyJ[A-Za-z0-9_-]{12,}\.eyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{40,}'''
 keywords = ["eyj"]
+
+# A program that hides keys holds their prefixes in a list, and the compiler can
+# put that list right before ordinary words. Such a match has no digit and ten
+# small letters in a row; about one real key in 40,000 looks like that.
+[[allowlists]]
+description = "A list of key prefixes, run into the words after it"
+targetRules = [
+  "jamarq-ai-key",
+  "jamarq-github-token",
+  "gcp-api-key",
+  "github-app-token",
+  "github-oauth",
+  "github-pat",
+  "github-refresh-token",
+]
+regexes = ['''^(?:gh[pousr]_|AIza)[A-Za-z_-]*[a-z]{10}[A-Za-z_-]*$''']
