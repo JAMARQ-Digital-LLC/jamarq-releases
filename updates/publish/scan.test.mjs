@@ -123,6 +123,31 @@ test("a list of key prefixes is not a key", async () => {
   await scanForSecrets({ platform: MAC, contents: mac(prefixes) });
 });
 
+test("a list of key prefixes run into ordinary words is not a key", async () => {
+  const words = "blockersfullTextcalendarintervalpassedreason";
+  const found = ["AK", "IA", "AI", "za", words].join("");
+  const github = ["o_", "p_", "r_", "u_"].map((kind) => ["gh", kind, words]);
+  for (const text of [["gh", "s_", found], ["AI", "za", words], ...github]) {
+    await scanForSecrets({ platform: MAC, contents: mac(text.join("")) });
+  }
+});
+
+test("a key with words beside it, or with no digit, is still found", async () => {
+  const noDigit = "qZkVxRbLmTnWcYdHfJgPsqZkVxRbLmTnWcYdHfJg";
+  for (const text of [
+    ["gh", "s_", random(36), "blockersfullText"],
+    ["gh", "s_", noDigit.slice(0, 36)],
+    ["gh", "p_", noDigit.slice(0, 36)],
+    ["AI", "za", noDigit.slice(0, 35)],
+    ["AI", "za", random(35), "calendarinterval"],
+  ]) {
+    await assert.rejects(
+      scanForSecrets({ platform: MAC, contents: mac(text.join("")) }),
+      /looks like a secret/,
+    );
+  }
+});
+
 test("a file that can't be opened, or holds no program, stops the publish", async () => {
   const folder = temp();
   const setup = join(folder, "setup.exe");
